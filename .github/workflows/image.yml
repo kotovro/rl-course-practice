@@ -1,0 +1,166 @@
+# Сборка образа v0 (amd64 + arm64), проверка и публикация в GHCR.
+#
+# Запуск:
+#   * пуш git-тега вида 2027f-v0.1  → сборка, проверка, публикация ghcr.io/<owner>/rl-course:v0-2027f-v0.1;
+#   * вручную: Actions → image → Run workflow; поле «publish» выключено по умолчанию —
+#     тогда образ только собирается и проверяется (удобно для первой обкатки раннеров).
+#
+# Теги образов не перезаписываются: если такой тег уже есть в GHCR, публикация
+# останавливается с ошибкой. Новая версия — новый тег.
+#
+# Раннеры (Settings → Secrets and variables → Actions → Variables):
+#   RUNNER_LABEL — метка раннера, по умолчанию ubuntu-24.04 (раннер GitHub).
+#                  Для своего раннера: например, self-hosted. Требования к нему —
+#                  в docs/publishing.md (Docker с buildx, право запускать
+#                  привилегированный контейнер для QEMU, ~15 ГБ диска).
+#
+# Подробности и ручной путь без Actions — docs/publishing.md.
+name: image
+
+on:
+  push:
+    tags: ["*-v*"]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Тег выпуска (например, 2027f-v0.1)"
+        required: true
+      publish:
+        description: "Опубликовать в GHCR (иначе только сборка и проверка)"
+        type: boolean
+        default: false
+      archives:
+        description: "Сохранить архивы docker save (amd64, arm64) как артефакты"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  v0:
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Имена
+        id: name
+        env:
+          INPUT_RELEASE: ${{ inputs.release }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          INPUT_ARCHIVES: ${{ inputs.archives }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            release="${GITHUB_REF_NAME}"; publish=true; archives=true
+          else
+            release="${INPUT_RELEASE}"; publish="${INPUT_PUBLISH}"; archives="${INPUT_ARCHIVES}"
+          fi
+          if ! printf '%s' "$release" | grep -Eq '^[0-9]{4}[a-z]-v[0-9]+(\.[0-9]+)*$'; then
+            echo "::error::Тег выпуска должен иметь вид 2027f-v0.1, получено: '$release'"; exit 1
+          fi
+          {
+            echo "release=$release"
+            echo "image=ghcr.io/${owner}/rl-course:v0-${release}"
+            echo "publish=$publish"
+            echo "archives=$archives"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Тег ещё не занят
+        if: steps.name.outputs.publish == 'true'
+        env:
+          IMAGE: ${{ steps.name.outputs.image }}
+        run: |
+          if docker buildx imagetools inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "::error::$IMAGE уже опубликован. Теги не перезаписываются: выпустите новый тег."
+            exit 1
+          fi
+
+      # 1. Сборка под amd64 и загрузка в локальный Docker раннера — для проверки.
+      - name: Сборка (amd64) для проверки
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: v0
+          platforms: linux/amd64
+          load: true
+          tags: rl-course:test
+          cache-from: type=gha,scope=v0
+          cache-to: type=gha,scope=v0,mode=max
+
+      # 2. Проверка: образ должен пройти diagnostics с подключённой папкой
+      #    и дать подсказку без неё.
+      - name: Проверка образа
+        run: |
+          set -o pipefail
+          docker run --rm -v "$PWD":/workspace --user "$(id -u):$(id -g)" rl-course:test \
+              doctor --offline --ascii | tee doctor-with-mount.txt
+          grep -Eq '^\[OK\] +v0, практики 1–7: готово' doctor-with-mount.txt
+          if docker run --rm rl-course:test doctor --offline --ascii > doctor-no-mount.txt 2>&1; then
+            echo "::error::без подключённой папки doctor должен завершаться с кодом 1"; exit 1
+          fi
+          grep -q 'не подключена в контейнер' doctor-no-mount.txt
+          docker run --rm rl-course:test python -c "import numpy, gymnasium, matplotlib, jupyterlab, tensorboard"
+
+      # 3. Публикация: amd64 + arm64 одним многоархитектурным тегом.
+      - name: Публикация (amd64 + arm64)
+        if: steps.name.outputs.publish == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: v0
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.name.outputs.image }}
+          cache-from: type=gha,scope=v0
+          # Без provenance в GHCR не появляется лишняя «платформа unknown/unknown».
+          provenance: false
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.name.outputs.release }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.description=RL course: окружение v0 (практики 1–7)
+
+      # 4. Запасной путь для тех, у кого не работает docker pull: архивы docker save.
+      - name: Архивы docker save
+        if: steps.name.outputs.archives == 'true'
+        env:
+          RELEASE: ${{ steps.name.outputs.release }}
+          IMAGE: ${{ steps.name.outputs.image }}
+        run: |
+          mkdir -p dist
+          for arch in amd64 arm64; do
+            docker buildx build -f docker/Dockerfile --target v0 --platform "linux/$arch" \
+                --cache-from type=gha,scope=v0 --provenance=false \
+                --tag "$IMAGE" \
+                --output "type=docker,dest=dist/rl-course-v0-${RELEASE}-${arch}.tar" .
+            gzip -9 "dist/rl-course-v0-${RELEASE}-${arch}.tar"
+          done
+          (cd dist && sha256sum ./*.tar.gz > SHA256SUMS)
+          ls -lh dist
+
+      - name: Сохранить архивы
+        if: steps.name.outputs.archives == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rl-course-v0-${{ steps.name.outputs.release }}
+          path: dist/
+          retention-days: 90
+          compression-level: 0

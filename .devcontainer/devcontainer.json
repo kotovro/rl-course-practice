@@ -1,0 +1,24 @@
+// VS Code: «Reopen in Container» поднимает окружение v0 из этого репозитория.
+{
+  "name": "RL course (v0)",
+  "build": {
+    "dockerfile": "../docker/Dockerfile",
+    "context": "..",
+    "target": "v0"
+  },
+  // Когда образ будет в GHCR, вместо "build" можно указать готовый образ:
+  // "image": "ghcr.io/<owner>/rl-course:v0-<tag>",
+  "workspaceFolder": "/workspace",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "remoteUser": "student",
+  // Подгоняет UID пользователя student под UID хоста (Linux): файлы в runs/ будут ваши.
+  "updateRemoteUserUID": true,
+  "forwardPorts": [8888, 6006],
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "ms-toolsai.jupyter"],
+      "settings": { "python.defaultInterpreterPath": "/opt/venv/bin/python" }
+    }
+  },
+  "postCreateCommand": "python scripts/doctor.py --offline"
+}

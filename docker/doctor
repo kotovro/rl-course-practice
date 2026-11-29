@@ -1,0 +1,10 @@
+#!/bin/sh
+# Команда `doctor` в образе курса: диагностика окружения (Задание 0).
+# Запускает scripts/doctor.py из подключённого репозитория. Если папка курса
+# не подключена в /workspace, запускает копию из образа: она проверит систему
+# и пакеты и подскажет, как подключить папку.
+if [ -f /workspace/scripts/doctor.py ]; then
+    exec python /workspace/scripts/doctor.py "$@"
+fi
+export RL_DOCTOR_WORKSPACE_MISSING=1
+exec python /opt/rl-course/scripts/doctor.py "$@"

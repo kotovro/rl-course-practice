@@ -1,0 +1,6 @@
+# В контекст сборки попадает только то, что нужно для окружения.
+*
+!pyproject.toml
+!uv.lock
+!.python-version
+!docker/uv-requirements.txt
