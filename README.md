@@ -4,6 +4,13 @@
 диагностики `scripts/doctor.py`. Материалы практик лежат в `practiceNN/`; пока готов
 материал практики 1 — [practice01/](practice01/).
 
+**Репозиториев два.** Этот — полный и приватный: окружение, образ, материалы практик
+вместе с эталонами в `practiceNN/solution/`. Студентам выдаётся публичный
+[rl-course-tasks](https://github.com/kotovro/rl-course-tasks): только задания, без
+решений и без истории. Публичный собирается из этого одной командой
+`scripts/export-public.sh <путь-к-клону>` (исходник его README — `README.student.md`),
+поэтому расходиться они могут только по ошибке.
+
 ```
 rl-course/
 ├── pyproject.toml, uv.lock, .python-version   — единственный источник версий
@@ -11,12 +18,14 @@ rl-course/
 ├── docker/uv-requirements.txt                  — uv с хешами для образа
 ├── .devcontainer/devcontainer.json             — VS Code «Reopen in Container»
 ├── .github/workflows/image.yml                 — сборка v0 (amd64+arm64) → GHCR
+├── README.student.md                           — README публичного репозитория
 ├── scripts/doctor.py                           — диагностика, «Задание 0»
 ├── scripts/publish-image.sh                    — сборка и публикация без Actions
 ├── scripts/collect_reports.py                  — сводка отчётов по группе
+├── scripts/export-public.sh                    — сборка студенческого репозитория
 ├── docs/troubleshooting.md                     — AVX, ВМ, WSL, GPU
 ├── docs/publishing.md                          — публикация образа в GHCR
-├── practice01/                                 — практика 1: бандиты
+├── practice01/                                 — практика 1: бандиты (+ solution/)
 └── runs/                                       — результаты (в .gitignore)
 ```
 
