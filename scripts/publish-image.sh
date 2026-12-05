@@ -51,6 +51,7 @@ fi
 [ -n "${BUILD_FLAGS:-}" ] && build+=(${BUILD_FLAGS})
 
 echo "== 1. Сборка для этой машины и проверка"
+mkdir -p runs   # в свежем клоне её нет: git пустые каталоги не хранит
 "${build[@]}" --load -t rl-course:test .
 docker run --rm -v "$PWD":/workspace --user "$(id -u):$(id -g)" rl-course:test \
     doctor --offline --ascii | tee runs/doctor-image-check.txt

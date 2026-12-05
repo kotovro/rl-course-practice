@@ -18,4 +18,3 @@ uv==0.12.8 \
     --hash=sha256:edfb42bc830b4c473653ed5470ac4d967ae2cd40c1b7409ec4c7c8b655d04235 \
     --hash=sha256:ef0c05b39d8701b4bb8196aeaf2594147d8369a1026b0b731eead41cb1df1884 \
     --hash=sha256:ff4d67a13a3283004e3b00e22c39922c27b0e1929f82f9d6873dc85dc8bf6dc7
-    # via -r /tmp/claude-0/uv-in.txt

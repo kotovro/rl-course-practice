@@ -1,6 +1,19 @@
-# В контекст сборки попадает только то, что нужно для окружения.
+# В контекст сборки попадает только то, что нужно для окружения и команды `doctor`.
+#
+# Каталоги, из которых Dockerfile что-то копирует, открываются явно: если
+# исключить каталог целиком, исключение (!) для файла внутри него не сработает —
+# отсечённый каталог до файла просто не дойдёт. Поэтому `!dir` + `dir/*` + `!dir/file`.
 *
 !pyproject.toml
 !uv.lock
 !.python-version
+
+!docker
+docker/*
 !docker/uv-requirements.txt
+!docker/doctor
+!docker/workspace-hint.sh
+
+!scripts
+scripts/*
+!scripts/doctor.py

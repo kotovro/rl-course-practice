@@ -11,7 +11,10 @@ rl-course/
 ├── .devcontainer/devcontainer.json             — VS Code «Reopen in Container»
 ├── .github/workflows/image.yml                 — сборка v0 (amd64+arm64) → GHCR
 ├── scripts/doctor.py                           — диагностика, «Задание 0»
+├── scripts/publish-image.sh                    — сборка и публикация без Actions
+├── scripts/collect_reports.py                  — сводка отчётов по группе
 ├── docs/troubleshooting.md                     — AVX, ВМ, WSL, GPU
+├── docs/publishing.md                          — публикация образа в GHCR
 └── runs/                                       — результаты (в .gitignore)
 ```
 
