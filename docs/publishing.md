@@ -83,8 +83,11 @@ OWNER=kotovro scripts/publish-image.sh 2027f-v0.1 --push   # + публикац�
 
 ## После публикации
 
-1. **Сделать пакет публичным**: GitHub → *Packages* → `rl-course` → *Package settings* →
-   *Change visibility* → Public. Пока пакет приватный, студентам нужен `docker login`.
+1. **Проверить видимость пакета.** Обычно пакет наследует видимость репозитория:
+   для публичного репозитория он публичный сразу (выпуск `2027f-v0.1` проверен —
+   анонимный `docker pull` работает). Если пакет всё-таки приватный: GitHub →
+   *Packages* → `rl-course` → *Package settings* → *Change visibility* → Public;
+   до этого студентам понадобится `docker login`.
 2. Проверить, что манифест содержит обе архитектуры:
 
    ```bash

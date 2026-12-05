@@ -51,6 +51,13 @@ docker run --rm -it -v "$PWD":/workspace --user "$(id -u):$(id -g)" rl-course:v0
     python scripts/doctor.py
 ```
 
+**Готовый образ из GHCR** — без локальной сборки (текущий выпуск `2027f-v0.1`):
+
+```bash
+docker run --rm -it -v "$PWD":/workspace --user "$(id -u):$(id -g)" \
+    ghcr.io/kotovro/rl-course:v0-2027f-v0.1 doctor
+```
+
 **Без Docker (uv):**
 
 ```bash
@@ -121,8 +128,12 @@ docker run --rm -it -v "$PWD":/workspace --user "$(id -u):$(id -g)" \
 
 ## Публикация образа в GHCR
 
-Запушить репозиторий на GitHub и создать тег, например `2027f-v0.1`: workflow
-`.github/workflows/image.yml` соберёт `ghcr.io/<owner>/rl-course:v0-2027f-v0.1`
-для amd64 и arm64. После первой публикации сделать пакет публичным
-(GitHub → Packages → rl-course → Package settings → Change visibility), иначе студентам
-понадобится `docker login`.
+Выпуск — это git-тег вида `2027f-v0.1`: workflow `.github/workflows/image.yml`
+собирает `ghcr.io/<owner>/rl-course:v0-<тег>` для amd64 и arm64, проверяет образ
+и публикует его. Теги не перезаписываются, поэтому исправление — новый тег.
+Подробности и ручной путь без Actions — `docs/publishing.md`.
+
+Текущий выпуск: **`2027f-v0.1`** → `ghcr.io/kotovro/rl-course:v0-2027f-v0.1`.
+Пакет публичный, `docker pull` работает без логина. Если очередной выпуск
+окажется приватным — GitHub → Packages → `rl-course` → Package settings →
+Change visibility.
