@@ -1,7 +1,8 @@
 # RL course — прототип окружения (v0)
 
 Минимальный прототип инфраструктуры практик: окружение `v0` (практики 1–7) и скрипт
-диагностики `scripts/doctor.py`. Сам материал практики 1 сюда ещё не входит.
+диагностики `scripts/doctor.py`. Материалы практик лежат в `practiceNN/`; пока готов
+материал практики 1 — [practice01/](practice01/).
 
 ```
 rl-course/
@@ -15,6 +16,7 @@ rl-course/
 ├── scripts/collect_reports.py                  — сводка отчётов по группе
 ├── docs/troubleshooting.md                     — AVX, ВМ, WSL, GPU
 ├── docs/publishing.md                          — публикация образа в GHCR
+├── practice01/                                 — практика 1: бандиты
 └── runs/                                       — результаты (в .gitignore)
 ```
 
